@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rocha com musgo — padrão de ponto cruz</title>
+<style>
+  :root{
+    --ink:#22262e; --muted:#6b7280; --line:#d9dde3; --bg:#f3f1ec; --card:#fff; --accent:#b4283c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14px}
+  header.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line)}
+  header.top h1{font-size:19px;margin:0;font-family:Georgia,"Times New Roman",serif;letter-spacing:.2px}
+  header.top .sub{color:var(--muted);font-size:13px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;padding:14px;height:calc(100vh - 52px)}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:0}
+  .viewer{display:flex;flex-direction:column}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .seg{display:inline-flex;border:1px solid #b9bfc9;border-radius:6px;overflow:hidden}
+  .seg button{border:0;background:#fff;padding:6px 11px;font:inherit;cursor:pointer;border-right:1px solid #b9bfc9}
+  .seg button:last-child{border-right:0}
+  .seg button.on{background:var(--ink);color:#fff}
+  .btn{border:1px solid #b9bfc9;background:#fff;border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
+  .btn:hover{background:#f1f2f4}
+  .zoom{display:flex;align-items:center;gap:6px}
+  .zoom input[type=range]{width:130px}
+  .zoom .val{min-width:42px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+  label.chk{display:inline-flex;align-items:center;gap:5px;cursor:pointer;user-select:none}
+  .scroll{flex:1;overflow:auto;background:#e9e6df;position:relative}
+  .scroll canvas{display:block;margin:14px auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18)}
+  .status{padding:6px 12px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;min-height:30px}
+  aside.side{overflow:auto;padding:14px 16px}
+  aside h2{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+  aside h2:first-child{margin-top:0}
+  .facts{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}
+  .facts dt{color:var(--muted)} .facts dd{margin:0;font-weight:600}
+  table.legend{width:100%;border-collapse:collapse;font-size:13px}
+  table.legend th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:4px 5px;border-bottom:2px solid var(--ink)}
+  table.legend td{padding:5px;border-bottom:1px solid var(--line);vertical-align:middle}
+  table.legend tr.row{cursor:pointer}
+  table.legend tr.row:hover{background:#f6f4ef}
+  table.legend tr.row.active{background:#fff3cf}
+  table.legend td.num,table.legend th.num{text-align:right;font-variant-numeric:tabular-nums}
+  table.legend tfoot td{border-top:2px solid var(--ink);border-bottom:0;font-weight:700}
+  .sw{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:1px solid #888;font-size:16px;line-height:1;
+      font-family:"Segoe UI Symbol","DejaVu Sans","Noto Sans Symbols2",Arial,sans-serif}
+  .hint{color:var(--muted);font-size:12px;margin:6px 0 0}
+  .notes{font-size:12.5px;line-height:1.5}
+  .notes ul{padding-left:18px;margin:4px 0}
+  .notes li{margin:3px 0}
+  .bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0 4px}
+  .bar>i{display:block;height:100%;background:var(--accent);width:0}
+  .print-only{display:none}
+
+  /* ---------- A4 ---------- */
+  @page{size:A4 portrait;margin:10mm}
+  @media print{
+    html,body{height:auto;background:#fff}
+    header.top,.layout{display:none!important}
+    .print-only{display:block}
+    .pp{page-break-after:always;break-after:page;width:190mm;min-height:270mm;position:relative}
+    .pp:last-child{page-break-after:auto;break-after:auto}
+    .pp h1{font:700 22pt Georgia,serif;margin:0 0 2mm}
+    .pp h3{font:700 9pt "Segoe UI",Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;margin:5mm 0 2mm;color:#444}
+    .pp .meta{font-size:9.5pt;color:#333;margin:0 0 3mm}
+    .pp canvas{display:block}
+    .cover-grid{display:grid;grid-template-columns:78mm 1fr;gap:8mm;align-items:start}
+    .pp table.legend{font-size:8.5pt}
+    .pp table.legend td{padding:2.5px 4px}
+    .pp .notes{font-size:7.5pt;line-height:1.35}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr;height:auto}
+    .scroll{height:60vh}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>Rocha com musgo</h1>
+  <span class="sub" id="subline"></span>
+</header>
+
+<div class="layout">
+  <section class="panel viewer">
+    <div class="toolbar">
+      <div class="seg" id="modeSeg" role="group" aria-label="Modo de vista">
+        <button data-mode="color" class="on">Cor completa</button>
+        <button data-mode="symbol">Só símbolos</button>
+        <button data-mode="both">Cor + símbolos</button>
+        <button data-mode="preview">Pré-visualização</button>
+      </div>
+      <div class="zoom">
+        <button class="btn" id="zOut" title="Reduzir (–)">−</button>
+        <input type="range" id="zoom" min="6" max="64" value="22">
+        <button class="btn" id="zIn" title="Ampliar (+)">+</button>
+        <span class="val" id="zVal">22 px</span>
+        <button class="btn" id="zFit">Ajustar</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="chkGrid" checked> Grelha</label>
+      <label class="chk"><input type="checkbox" id="chkCoord" checked> Coordenadas</label>
+      <label class="chk"><input type="checkbox" id="chkTrack"> Marcar pontos feitos</label>
+      <button class="btn" id="btnPrint">🖨 Imprimir A4</button>
+      <button class="btn" id="btnPng">Guardar PNG</button>
+    </div>
+    <div class="scroll" id="scroll"><canvas id="cv"></canvas></div>
+    <div class="status" id="status"></div>
+  </section>
+
+  <aside class="panel side">
+    <h2>Detalhes do padrão</h2>
+    <dl class="facts" id="facts"></dl>
+
+    <h2>Legenda de fios</h2>
+    <table class="legend" id="legend"></table>
+    <p class="hint">Clica numa linha para isolar essa cor no gráfico; clica de novo para limpar.</p>
+
+    <h2>Progresso</h2>
+    <div class="bar"><i id="pb"></i></div>
+    <div class="hint" id="pt"></div>
+    <button class="btn" id="reset" style="margin-top:8px">Limpar progresso</button>
+
+    <h2>Notas de correspondência de cores</h2>
+    <div class="notes" id="notes"></div>
+
+    <h2>Como bordar e acabar</h2>
+    <div class="notes"><ul>
+      <li>Aida 14 ct, com margem de uns 8 pontos à volta; 2 fios de mouliné.</li>
+      <li>Começa pelo contorno 3799, depois preenche os blocos de cima para baixo e acaba com a relva.</li>
+      <li>Tamanho médio (cerca de 870 pontos): bom para ímanes, quadros pequenos ou enfeites.</li>
+      <li>Cabe numa única folha A4 impressa, com símbolos e coordenadas a cada 10 pontos.</li>
+    </ul></div>
+  </aside>
+</div>
+
+<!-- Páginas A4 (preenchidas por script) -->
+<div class="print-only">
+  <div class="pp">
+    <h1>Rocha com musgo</h1>
+    <p class="meta" id="metaP"></p>
+    <div class="cover-grid">
+      <div><h3>Desenho acabado</h3><canvas id="cvCover"></canvas></div>
+      <div><h3>Legenda de fios</h3><table class="legend" id="legendP"></table></div>
+    </div>
+    <h3>Notas</h3>
+    <div class="notes" id="notesP"></div>
+  </div>
+  <div id="chartPages"></div>
+</div>
+
+<script>
+/* ------------------------------------------------------------------ dados */
+// Uma string por linha (de cima para baixo). "." = sem ponto (tecido livre).
+const GRID = ["...................KKKKKGKKKKK................", ".................KKHHHgHLHLgLLKK..............", "................KHHMLgLLLHLLLgLgK.............", "...............KgLMMLLLLLHHLLLLLLK............", "..............KHLLLGLLgHHLHHHMLLgDK...........", ".............KHHHLgLgLgLLLLLHHGgDDDK..........", ".............KHLHHHLHHLLLLLLLLHDKKDK..........", "............KHLLMLHHLLLLLLLLLLLMDMDMK.........", "............KHLLLLMMMMMMMMMDHLDDDDDDDKKK......", "...........KHLLLLLMLMMMMMMMMMDDDDDDDDDDDK.....", "...........KHHHHHHDMMMMMMMMMMMDDMDDDMDKDKK....", "..........KHLLLLLLHDMMMMMMLMLDDDKDDDKKDDDMK...", "........KKHLLLMLLMMMDDMMDDDDDDDMMMMMDDDDDDDK..", "......KKHHHLLLMMMMMMMMDDDDDMDDDMMMMMMDDDDDDK..", "......KHLLHHLMMMMMMMDMMDDDDDDDDDMMMMMMDDDDDDK.", ".....KHLLMLLMMMMMMDDMLMMDDDDDDDKDMMMDDDKDDDDK.", "....KHLLLLLLDDDDMDMDMMMMMDDDDDDDDDDDMMMMDKDDK.", "....KHHHHHHHHDMMMMMDDMMMMDKDDDMKLMMMMMMDDDDDDK", "...gHHLLLLLLLHMMMMMMDMMMMMDDDMDDDDDMMMMDgDDDgK", "..gGHgLLLLLLLLDMMMMMMDDDDDDDMMMLMMDDDDgDgGDgGK", ".gGgGgLLLLLLLMDDDDDDHHDDDDDDDDLMMMMMLDgGgGgGgK", ".GgGgGDgMMMMMKMDHHHHLLDDDDDDDKMMMMMMLDGgGgGgGg", "gGgGgGgGDKKKKLKKKKLLLLHDDDDMDDDMMMMMDDGgGGgGgG", "GgGGgGGgKHHHHLLLDDKLLLLDDDDDDDKMMMMDDDgGgGGgGg", "..KKKKKKHLLLLLMDDDDKKKKKKKKKKKKKKKKKKKKKKKKKKK", "......KHLLLLLLDDDDDDK.........................", "......KHLLLLMDDDDDDDK.........................", ".....KKKKKKKKKKKKKKKKK........................"];
+const FLOSS = {"K": {"dmc": "3799", "name": "Cinzento-pewter muito escuro (contorno)", "hex": "#424242", "sym": "■"}, "D": {"dmc": "413", "name": "Cinzento-pewter escuro (sombra)", "hex": "#565656", "sym": "▲"}, "M": {"dmc": "414", "name": "Cinzento-aço escuro (pedra)", "hex": "#8C8C8C", "sym": "○"}, "L": {"dmc": "318", "name": "Cinzento-aço claro (luz)", "hex": "#ABABAB", "sym": "◇"}, "H": {"dmc": "415", "name": "Cinzento pérola (brilho)", "hex": "#D3D3D6", "sym": "+"}, "G": {"dmc": "3346", "name": "Verde-caçador (relva escura)", "hex": "#406A3A", "sym": "●"}, "g": {"dmc": "704", "name": "Chartreuse vivo (relva clara)", "hex": "#9ECF34", "sym": "V"}};
+const NOTES = [
+ [
+  "Fonte",
+  "Pedra desenhada no estilo das imagens de referência (pixel art de rochas): uma rocha com faces planas, contorno escuro e uma única fonte de luz em cima à esquerda. As faces viradas para a luz (esquerda e topo) são claras e as viradas para o lado oposto (direita e base) são escuras, com um brilho claro nas arestas voltadas para a luz. Não é uma conversão de uma imagem concreta, por isso podes mudar à vontade a forma ou a cor."
+ ],
+ [
+  "Relva 3346 / 704",
+  "As duas tufas de relva nas laterais, o musgo no topo e a pedrinha na frente servem para que se perceba logo que é uma pedra. 704 (chartreuse vivo) para as lâminas claras e 3346 para as sombras. Se preferires musgo mais suave, troca o 704 por 703 e o 3346 por 3347."
+ ],
+ [
+  "Cinzentos 413 / 414 / 318 / 415",
+  "Escada de quatro cinzentos, da luz à sombra: 415 só nos brilhos das arestas, 318 faces viradas para a luz, 414 faces intermédias e 413 faces na sombra (lado direito e base)."
+ ],
+ [
+  "Contorno 3799",
+  "Cinzento quase preto em vez de 310: fica mais suave junto à pedra e não 'corta' tanto o desenho. Usa 310 se quiseres mais contraste."
+ ],
+ [
+  "Variante castanha",
+  "Para uma pedra castanha como na terceira referência, troca 3799→3021, 413→3787, 414→3790, 318→3782 e 415→ 3033 (e dispensa a relva, ou mantém-na)."
+ ],
+ [
+  "Cores aproximadas",
+  "Os tons hex da DMC são aproximações de ecrã: confirma nos novelos."
+ ]
+];
+
+/* -------------------------------------------------------------- preparação */
+const COLS = GRID[0].length, ROWS = GRID.length;
+const counts = {}; let TOTAL = 0;
+for (const r of GRID) for (const k of r) if (k !== ".") { counts[k] = (counts[k]||0)+1; TOTAL++; }
+const ORDER = Object.keys(FLOSS).filter(k=>counts[k]).sort((a,b)=>counts[b]-counts[a]);
+const NCOL = ORDER.length;
+const cmOf = (n,ct)=>(n/ct*2.54).toFixed(1).replace(".",",");
+const inOf = (n,ct)=>(n/ct).toFixed(1).replace(".",",");
+
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+const state = { mode:"color", cell:22, grid:true, coord:true, iso:null, track:false };
+const KEY = "rocha-done-musgo";
+let done = new Set();
+try{ const s = localStorage.getItem(KEY); if(s) done = new Set(JSON.parse(s)); }catch(e){}
+
+function lum(hex){const n=parseInt(hex.slice(1),16);const r=n>>16,g=(n>>8)&255,b=n&255;return (0.299*r+0.587*g+0.114*b)/255;}
+function rgba(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`;}
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=(n>>8)&255,b=n&255;
+  const t=f<0?0:255,p=Math.abs(f);r=Math.round((t-r)*p+r);g=Math.round((t-g)*p+g);b=Math.round((t-b)*p+b);
+  return `rgb(${r},${g},${b})`;}
+const SYMFONT = '"Segoe UI Symbol","DejaVu Sans","Noto Sans Symbols2","Arial Unicode MS",Arial,sans-serif';
+
+/* ------------------------------------------------------------- desenho */
+function render(c, opts){
+  const cell = opts.cell, m = opts.margin;
+  const x0 = opts.x0||0, y0 = opts.y0||0, cw = opts.cw||COLS, ch = opts.ch||ROWS;
+  const W = cw*cell + m*2, H = ch*cell + m*2;
+  const dpr = opts.dpr || 1;
+  c.canvas.width = Math.round(W*dpr); c.canvas.height = Math.round(H*dpr);
+  c.setTransform(dpr,0,0,dpr,0,0);
+  c.fillStyle = "#fff"; c.fillRect(0,0,W,H);
+  c.save(); c.translate(m,m);
+
+  const preview = opts.mode === "preview";
+  if (preview){
+    c.fillStyle = "#f4f6f9"; c.fillRect(0,0,cw*cell,ch*cell);
+    if (cell >= 8){
+      c.fillStyle = "rgba(90,100,120,.28)";
+      const r = Math.max(.6, cell*.055);
+      for (let y=0;y<=ch;y++) for (let x=0;x<=cw;x++){ c.beginPath(); c.arc(x*cell,y*cell,r,0,6.2832); c.fill(); }
+    }
+  }
+
+  for (let y=y0;y<y0+ch;y++){
+    for (let x=x0;x<x0+cw;x++){
+      const k = GRID[y][x]; if (k === ".") continue;
+      const f = FLOSS[k]; const px = (x-x0)*cell, py = (y-y0)*cell;
+      const dim = opts.iso && opts.iso !== k;
+      if (preview){
+        drawCross(c, px, py, cell, f.hex, dim);
+      } else {
+        if (opts.mode === "color" || opts.mode === "both"){
+          c.fillStyle = dim ? rgba(f.hex,.18) : f.hex; c.fillRect(px,py,cell,cell);
+        } else if (opts.mode === "tint"){
+          c.fillStyle = dim ? rgba(f.hex,.08) : rgba(f.hex,.42); c.fillRect(px,py,cell,cell);
+        }
+        if (opts.mode !== "color" && cell >= 9){
+          if (dim) c.globalAlpha = .18;
+          c.fillStyle = (opts.mode==="both") ? (lum(f.hex) > .6 ? "#111" : "#fff") : "#111";
+          c.font = `${Math.round(cell*.7)}px ${SYMFONT}`; c.textAlign = "center"; c.textBaseline = "middle";
+          c.fillText(f.sym, px+cell/2, py+cell/2+cell*.04);
+          c.globalAlpha = 1;
+        }
+      }
+      if (opts.done && opts.done.has(y*COLS+x)){
+        c.fillStyle = "rgba(255,255,255,.65)"; c.fillRect(px,py,cell,cell);
+        c.strokeStyle = "#2a8a4a"; c.lineWidth = Math.max(1.5,cell*.1); c.beginPath();
+        c.moveTo(px+cell*.2,py+cell*.55); c.lineTo(px+cell*.42,py+cell*.78); c.lineTo(px+cell*.8,py+cell*.25); c.stroke();
+      }
+    }
+  }
+
+  if (opts.grid && (!preview || cell>=14)){
+    const vline = (x,col,lw)=>{ c.strokeStyle=col; c.lineWidth=lw; c.beginPath(); const px=Math.round((x-x0)*cell)+.5; c.moveTo(px,0); c.lineTo(px,ch*cell); c.stroke(); };
+    const hline = (y,col,lw)=>{ c.strokeStyle=col; c.lineWidth=lw; c.beginPath(); const py=Math.round((y-y0)*cell)+.5; c.moveTo(0,py); c.lineTo(cw*cell,py); c.stroke(); };
+    const heavy = opts.heavy || (cell>=14?2:1.4);
+    for (let x=x0;x<=x0+cw;x++){ if (x%5===0) continue; if (cell>=8) vline(x, preview?"rgba(0,0,0,.10)":"#c4c9d1", 1); }
+    for (let y=y0;y<=y0+ch;y++){ if (y%5===0) continue; if (cell>=8) hline(y, preview?"rgba(0,0,0,.10)":"#c4c9d1", 1); }
+    for (let x=x0;x<=x0+cw;x++){ if (x%5===0 && x%10!==0) vline(x, preview?"rgba(0,0,0,.28)":"#7a8190", 1); }
+    for (let y=y0;y<=y0+ch;y++){ if (y%5===0 && y%10!==0) hline(y, preview?"rgba(0,0,0,.28)":"#7a8190", 1); }
+    for (let x=x0;x<=x0+cw;x++){ if (x%10===0) vline(x, "#111", heavy); }
+    for (let y=y0;y<=y0+ch;y++){ if (y%10===0) hline(y, "#111", heavy); }
+  }
+  c.strokeStyle = "#111"; c.lineWidth = 1.5; c.strokeRect(0,0,cw*cell,ch*cell);
+
+  if (opts.coord){
+    const fs = opts.fs || Math.max(9, Math.min(15, Math.round(cell*.55)));
+    c.fillStyle = "#111"; c.font = `600 ${fs}px "Segoe UI",Arial,sans-serif`;
+    c.textAlign = "center"; c.textBaseline = "middle";
+    const lab = (n,x,y)=>c.fillText(String(n),x,y);
+    const g = Math.round(m/2);
+    for (let n=x0;n<=x0+cw;n++){ if (n>0 && n%10===0){ lab(n,(n-x0)*cell,-g); lab(n,(n-x0)*cell,ch*cell+g); } }
+    for (let n=y0;n<=y0+ch;n++){ if (n>0 && n%10===0){ lab(n,-g,(n-y0)*cell); lab(n,cw*cell+g,(n-y0)*cell); } }
+    if (x0===0){ lab(1,cell/2,-g); }
+    if (y0===0){ lab(1,-g,cell/2); }
+    c.strokeStyle = "#111"; c.lineWidth = 1; c.beginPath();
+    const t = Math.max(3,cell*.22);
+    for (let x=x0;x<=x0+cw;x++){ if (x%5===0){ const px=(x-x0)*cell; c.moveTo(px,0); c.lineTo(px,-t); c.moveTo(px,ch*cell); c.lineTo(px,ch*cell+t); } }
+    for (let y=y0;y<=y0+ch;y++){ if (y%5===0){ const py=(y-y0)*cell; c.moveTo(0,py); c.lineTo(-t,py); c.moveTo(cw*cell,py); c.lineTo(cw*cell+t,py); } }
+    c.stroke();
+  }
+  if (opts.centerMarks){
+    c.fillStyle = "#b4283c";
+    const cx = (COLS/2-x0)*cell, cy = (ROWS/2-y0)*cell, s = cell*.55;
+    if (cx>=0 && cx<=cw*cell){
+      c.beginPath(); c.moveTo(cx,-2); c.lineTo(cx-s/2,-2-s); c.lineTo(cx+s/2,-2-s); c.fill();
+      c.beginPath(); c.moveTo(cx,ch*cell+2); c.lineTo(cx-s/2,ch*cell+2+s); c.lineTo(cx+s/2,ch*cell+2+s); c.fill();
+    }
+    if (cy>=0 && cy<=ch*cell){
+      c.beginPath(); c.moveTo(-2,cy); c.lineTo(-2-s,cy-s/2); c.lineTo(-2-s,cy+s/2); c.fill();
+      c.beginPath(); c.moveTo(cw*cell+2,cy); c.lineTo(cw*cell+2+s,cy-s/2); c.lineTo(cw*cell+2+s,cy+s/2); c.fill();
+    }
+  }
+  c.restore();
+  return {w:W,h:H};
+}
+
+// Um ponto cruz completo: "/" e depois "\" com um brilho suave
+function drawCross(c, x, y, s, hex, dim){
+  const p = s*.11, w = Math.max(1.2, s*.30);
+  c.save();
+  c.globalAlpha = dim ? .15 : 1;
+  c.lineCap = "round";
+  const seg = (x1,y1,x2,y2,col,lw)=>{ c.strokeStyle=col; c.lineWidth=lw; c.beginPath(); c.moveTo(x+x1,y+y1); c.lineTo(x+x2,y+y2); c.stroke(); };
+  seg(p,s-p,s-p,p, shade(hex,-.22), w);
+  seg(p,s-p,s-p,p, hex, w*.72);
+  seg(p,p,s-p,s-p, shade(hex,-.12), w);
+  seg(p,p,s-p,s-p, hex, w*.72);
+  seg(p+s*.04,p+s*.02,s-p-s*.06,s-p-s*.08, shade(hex,.35), Math.max(.8,w*.18));
+  c.restore();
+}
+
+/* ---------------------------------------------------------------- legenda */
+function legendHTML(){
+  let h = `<thead><tr><th>Símb.</th><th>DMC</th><th>Cor</th><th class="num">Pontos</th><th class="num">%</th></tr></thead><tbody>`;
+  for (const k of ORDER){
+    const f = FLOSS[k];
+    const sw = `<span class="sw" style="background:${f.hex};color:${lum(f.hex)>.6?'#111':'#fff'}">${f.sym}</span>`;
+    h += `<tr class="row" data-k="${k}"><td>${sw}</td><td><b>${f.dmc}</b></td><td>${f.name}</td>`+
+         `<td class="num">${counts[k]}</td><td class="num">${(counts[k]*100/TOTAL).toFixed(1).replace(".",",")}</td></tr>`;
+  }
+  h += `</tbody><tfoot><tr><td colspan="3">Total de pontos</td><td class="num">${TOTAL}</td><td class="num">100</td></tr></tfoot>`;
+  return h;
+}
+function notesHTML(){ return "<ul>"+NOTES.map(n=>`<li><b>${n[0]}:</b> ${n[1]}</li>`).join("")+"</ul>"; }
+function factsHTML(){
+  return `<dt>Grelha</dt><dd>${COLS} de largura × ${ROWS} de altura</dd>`+
+    `<dt>Total de pontos</dt><dd>${TOTAL}</dd>`+
+    `<dt>Cores</dt><dd>${NCOL} DMC (sem misturas)</dd>`+
+    `<dt>Tecido (sugerido)</dt><dd>Aida 14 ct → ${inOf(COLS,14)} × ${inOf(ROWS,14)} pol (${cmOf(COLS,14)} × ${cmOf(ROWS,14)} cm)<br>Aida 16 ct → ${cmOf(COLS,16)} × ${cmOf(ROWS,16)} cm</dd>`+
+    `<dt>Fios</dt><dd>2 de 6 por quadrado de Aida</dd>`+
+    `<dt>Pontos especiais</dt><dd>Nenhum (sem pesponto nem nós franceses)</dd>`;
+}
+
+/* ------------------------------------------------------------------- UI */
+const IDLE = "Passa o rato num ponto para ver as coordenadas · clica numa linha da legenda para isolar uma cor · Ctrl + roda para ampliar";
+const marginFor = ()=> state.coord?Math.max(22,Math.round(state.cell*.9)):6;
+function updateProgress(){
+  const n = done.size;
+  document.getElementById("pb").style.width = (n/TOTAL*100)+"%";
+  document.getElementById("pt").textContent = `${n} de ${TOTAL} pontos (${Math.round(n/TOTAL*100)}%)`;
+}
+function redraw(){
+  const dpr = Math.max(1,window.devicePixelRatio||1);
+  render(ctx,{cell:state.cell,mode:state.mode,grid:state.grid,coord:state.coord,iso:state.iso,done:done,
+              margin:marginFor(),dpr:dpr,centerMarks:state.coord});
+  cv.style.width = (cv.width/dpr)+"px"; cv.style.height = (cv.height/dpr)+"px";
+  document.getElementById("zVal").textContent = state.cell+" px";
+  document.getElementById("zoom").value = state.cell;
+  updateProgress();
+}
+function setZoom(z){ state.cell = Math.max(6,Math.min(64,Math.round(z))); redraw(); }
+
+document.getElementById("modeSeg").addEventListener("click",e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  state.mode = b.dataset.mode;
+  [...document.querySelectorAll("#modeSeg button")].forEach(x=>x.classList.toggle("on",x===b));
+  redraw();
+});
+document.getElementById("zoom").addEventListener("input",e=>setZoom(+e.target.value));
+document.getElementById("zIn").onclick = ()=>setZoom(state.cell+2);
+document.getElementById("zOut").onclick = ()=>setZoom(state.cell-2);
+document.getElementById("zFit").onclick = ()=>{
+  const sc = document.getElementById("scroll");
+  const m = marginFor();
+  const z = Math.min((sc.clientWidth-40)/(COLS+2*m/state.cell), (sc.clientHeight-40)/(ROWS+2*m/state.cell));
+  setZoom(Math.floor(z));
+};
+document.getElementById("chkGrid").onchange = e=>{state.grid=e.target.checked;redraw();};
+document.getElementById("chkCoord").onchange = e=>{state.coord=e.target.checked;redraw();};
+document.getElementById("chkTrack").onchange = e=>{state.track=e.target.checked;cv.style.cursor=state.track?"pointer":"default";};
+document.getElementById("scroll").addEventListener("wheel",e=>{
+  if(!e.ctrlKey) return; e.preventDefault(); setZoom(state.cell + (e.deltaY<0?2:-2));
+},{passive:false});
+window.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"&&e.target.type!=="checkbox") return;
+  if(e.key==="+"||e.key==="=") setZoom(state.cell+2);
+  if(e.key==="-"||e.key==="_") setZoom(state.cell-2);
+});
+
+function cellAt(e){
+  const r = cv.getBoundingClientRect(), m = marginFor();
+  return [Math.floor((e.clientX-r.left-m)/state.cell), Math.floor((e.clientY-r.top-m)/state.cell)];
+}
+const st = document.getElementById("status"); st.textContent = IDLE;
+cv.addEventListener("mousemove",e=>{
+  const [x,y] = cellAt(e);
+  if (x<0||y<0||x>=COLS||y>=ROWS){ st.textContent = IDLE; return; }
+  const k = GRID[y][x];
+  st.textContent = `Ponto coluna ${x+1}, linha ${y+1} — ` + (k==="."?"sem ponto (tecido livre)":`${FLOSS[k].sym}  DMC ${FLOSS[k].dmc} ${FLOSS[k].name}`);
+});
+cv.addEventListener("mouseleave",()=>{ st.textContent = IDLE; });
+cv.addEventListener("click",e=>{
+  if(!state.track) return;
+  const [x,y] = cellAt(e);
+  if (x<0||y<0||x>=COLS||y>=ROWS||GRID[y][x]===".") return;
+  const id = y*COLS+x; done.has(id)?done.delete(id):done.add(id);
+  try{ localStorage.setItem(KEY,JSON.stringify([...done])); }catch(_){}
+  redraw();
+});
+document.getElementById("reset").onclick = ()=>{
+  done.clear(); try{ localStorage.removeItem(KEY); }catch(_){}
+  redraw();
+};
+
+document.getElementById("legend").addEventListener("click",e=>{
+  const tr = e.target.closest("tr.row"); if(!tr) return;
+  state.iso = (state.iso===tr.dataset.k)?null:tr.dataset.k;
+  document.querySelectorAll("#legend tr.row").forEach(r=>r.classList.toggle("active",r.dataset.k===state.iso));
+  redraw();
+});
+
+document.getElementById("subline").textContent =
+  `Gráfico de ponto cruz · ${COLS} × ${ROWS} pontos · ${NCOL} cores DMC · só pontos cruz completos`;
+document.getElementById("metaP").textContent =
+  `Gráfico de ponto cruz contado · ${COLS} × ${ROWS} pontos · ${TOTAL} pontos cruz · ${NCOL} cores DMC · Aida 14 ct: ${inOf(COLS,14)} × ${inOf(ROWS,14)} pol (${cmOf(COLS,14)} × ${cmOf(ROWS,14)} cm)`;
+document.getElementById("facts").innerHTML = factsHTML();
+document.getElementById("legend").innerHTML = legendHTML();
+document.getElementById("legendP").innerHTML = legendHTML();
+document.getElementById("notes").innerHTML = notesHTML();
+document.getElementById("notesP").innerHTML = notesHTML();
+
+document.getElementById("btnPng").onclick = ()=>{
+  const c = document.createElement("canvas");
+  render(c.getContext("2d"),{cell:24,mode:state.mode,grid:state.grid,coord:state.coord,iso:state.iso,margin:30,dpr:1,centerMarks:state.coord});
+  const a = document.createElement("a"); a.download = `rocha-musgo-${state.mode}.png`; a.href = c.toDataURL("image/png"); a.click();
+};
+
+/* ------------------------------------------------------------- impressão */
+function preparePrint(){
+  const c1 = document.getElementById("cvCover"), mm = 78;
+  render(c1.getContext("2d"),{cell:20,mode:"preview",grid:false,coord:false,margin:0,dpr:1});
+  c1.style.width = mm+"mm"; c1.style.height = (mm*ROWS/COLS)+"mm";
+  // one A4 page if stitches stay >= 3.8 mm, otherwise 2 x 2 sections
+  const host = document.getElementById("chartPages"); host.innerHTML = "";
+  const single = Math.min(190/(COLS+2), 255/(ROWS+2)) >= 3.8;
+  const nx = single?1:2, ny = single?1:2, mmCell = single?Math.min(6.5, 190/(COLS+2), 255/(ROWS+2)):5;
+  const tw = Math.ceil(COLS/nx), th = Math.ceil(ROWS/ny), cell2 = 40, names = ["A1","A2","B1","B2"];
+  let n = 0;
+  for (let ty=0; ty<ny; ty++) for (let tx=0; tx<nx; tx++){
+    const x0 = tx*tw, y0 = ty*th, cw = Math.min(tw,COLS-x0), ch = Math.min(th,ROWS-y0);
+    const page = document.createElement("div"); page.className = "pp";
+    page.innerHTML = single ? `<h3>Gráfico · símbolos sobre cor suave · linha grossa a cada 10 pontos · setas = centro</h3>`
+      : `<h3>Secção ${names[n]} · colunas ${x0+1}–${x0+cw} · linhas ${y0+1}–${y0+ch} (de ${COLS} × ${ROWS})</h3>`;
+    const cvs = document.createElement("canvas"); page.appendChild(cvs);
+    render(cvs.getContext("2d"),{cell:cell2,mode:"tint",grid:true,coord:true,margin:cell2,heavy:3,fs:22,dpr:1,x0:x0,y0:y0,cw:cw,ch:ch,centerMarks:single});
+    cvs.style.width = ((cw+2)*mmCell)+"mm"; cvs.style.height = ((ch+2)*mmCell)+"mm";
+    if (!single){
+      const map = document.createElement("p"); map.className = "meta";
+      map.textContent = "Mapa: A1 canto superior esquerdo · A2 superior direito · B1 inferior esquerdo · B2 inferior direito. Os números das margens são as coordenadas absolutas do desenho completo.";
+      page.appendChild(map);
+    }
+    host.appendChild(page); n++;
+  }}
+document.getElementById("btnPrint").onclick = ()=>{ preparePrint(); window.print(); };
+window.addEventListener("beforeprint", preparePrint);
+
+window.addEventListener("load",()=>{ redraw(); preparePrint(); });
+</script>
+</body>
+</html>
